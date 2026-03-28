@@ -1,6 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class FavoritesTable {
+class Favorite_Table {
   final Supabase supabase = Supabase.instance;
 
   Future<void> addFavorite(String user_id, dynamic docs) async {
@@ -14,13 +14,14 @@ class FavoritesTable {
     }
   }
 
-  Future<void> removeFavorite(String user_id, String movie_id) async {
+  Future<void> delFavorite(String user_id, int movie_id) async {
     try {
-      await supabase.client
-          .from('favorite')
-          .delete()
-          .eq('id_user', user_id)
-          .eq('id_movie', int.parse(movie_id));
-    } catch (e) {}
+      await supabase.client.from('favorite').delete().match({
+        'id_user': user_id,
+        'id_movie': movie_id,
+      });
+    } catch (e) {
+      return;
+    }
   }
 }

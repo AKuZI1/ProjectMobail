@@ -14,7 +14,7 @@ class BottomSearchPage extends StatefulWidget {
 
 class _BottomSearchPageState extends State<BottomSearchPage> {
   TextEditingController searchController = TextEditingController();
-  FavoritesTable favoritesTable = FavoritesTable();
+  Favorite_Table favoritesTable = Favorite_Table();
 
   final String user_id = Supabase.instance.client.auth.currentUser!.id;
 
@@ -41,7 +41,7 @@ class _BottomSearchPageState extends State<BottomSearchPage> {
     return ListTile(
       title: Column(
         children: [
-          Text(docs['name']),
+          Container(alignment: Alignment.centerLeft, child: Text(docs['name'])),
           EasyStarsRating(initialRating: docs['stars'].toDouble()),
         ],
       ),
@@ -71,16 +71,14 @@ class _BottomSearchPageState extends State<BottomSearchPage> {
     return Scaffold(
       appBar: AppBar(
         title: TextField(
+          onChanged: (value) {
+            setState(() {});
+          },
           controller: searchController,
           decoration: InputDecoration(
             filled: true,
             hintText: 'Поиск',
-            suffixIcon: IconButton(
-              icon: Icon(Icons.search),
-              onPressed: () {
-                setState(() {});
-              },
-            ),
+            prefixIcon: Icon(Icons.search),
             fillColor: Colors.white10,
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(25),

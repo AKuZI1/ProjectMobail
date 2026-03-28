@@ -1,7 +1,8 @@
+import 'package:easy_stars/easy_stars.dart';
 import 'package:eclipse_app/bottom/search/movie_info.dart';
 import 'package:eclipse_app/database/favorites/favotire_table.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class BottomFavoritePage extends StatefulWidget {
@@ -13,11 +14,7 @@ class BottomFavoritePage extends StatefulWidget {
 
 class _BottomFavoritePageState extends State<BottomFavoritePage> {
   final String user_id = Supabase.instance.client.auth.currentUser!.id;
-  FavoritesTable favoritesTable = FavoritesTable();
-
-  Future<void> _removeFromFavorite(String movieId) async {
-    await favoritesTable.removeFavorite(user_id, movieId);
-  }
+  Favorite_Table favorite_table = Favorite_Table();
 
   @override
   Widget build(BuildContext context) {
@@ -27,14 +24,14 @@ class _BottomFavoritePageState extends State<BottomFavoritePage> {
             .from('favorite')
             .stream(primaryKey: ['id'])
             .eq('id_user', user_id),
-        builder: (context, snapshot) {
-          if (!snapshot.hasData) {
+        builder: (context, snapshotFav) {
+          if (!snapshotFav.hasData) {
             return Center(
               child: CircularProgressIndicator(color: Colors.deepPurple),
             );
           }
 
-          var favorites = snapshot.data;
+          var favorites = snapshotFav.data;
 
           if (favorites!.isEmpty) {
             return Center(
@@ -47,12 +44,12 @@ class _BottomFavoritePageState extends State<BottomFavoritePage> {
 
           return ListView.builder(
             itemCount: favorites.length,
-            itemBuilder: (context, index) {
+            itemBuilder: (context, indexFav) {
               return StreamBuilder(
                 stream: Supabase.instance.client
                     .from('movies')
                     .stream(primaryKey: ['id'])
-                    .eq('id', favorites[index]['id_movie']),
+                    .eq('id', favorites[indexFav]['id_movie']),
                 builder: (context, snapshot) {
                   if (!snapshot.hasData || snapshot.data!.isEmpty) {
                     return Center(
@@ -63,14 +60,25 @@ class _BottomFavoritePageState extends State<BottomFavoritePage> {
                   }
                   var movie = snapshot.data;
 
+                  String name = movie![0]['name'];
+                  String description = movie[0]['decsription'];
+                  String imageUrl = movie[0]['image'] ?? '';
+                  double stars = (movie[0]['stars'] ?? 0).toDouble();
+
                   return ListTile(
-                    title: Text(movie![0]['name']),
-                    subtitle: Text(movie[0]['decsription'], maxLines: 2),
-                    leading:
-                        (movie[0]['image'] != null &&
-                            movie[0]['image'].toString().isNotEmpty)
+                    title: Column(
+                      children: [
+                        Container(
+                          alignment: Alignment.centerLeft,
+                          child: Text(name),
+                        ),
+                        EasyStarsRating(initialRating: stars),
+                      ],
+                    ),
+                    subtitle: Text(description, maxLines: 3),
+                    leading: imageUrl.isNotEmpty
                         ? Image.network(
-                            movie[0]['image'],
+                            imageUrl,
                             width: 60,
                             height: 90,
                             fit: BoxFit.cover,
@@ -80,20 +88,21 @@ class _BottomFavoritePageState extends State<BottomFavoritePage> {
                           )
                         : Icon(Icons.movie, size: 40),
                     trailing: IconButton(
-                      icon: Icon(Icons.bookmark, color: Colors.deepPurple),
-                      onPressed: () {
-                        _removeFromFavorite(movie[0]['id'].toString());
+                      onPressed: () async {
+                        await favorite_table.delFavorite(
+                          user_id,
+                          movie[0]['id'],
+                        );
                         setState(() {});
                       },
+                      icon: Icon(Icons.bookmark, color: Colors.deepPurple),
                     ),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        CupertinoPageRoute(
-                          builder: (context) => MovieInfoPage(docs: movie[0]),
-                        ),
-                      );
-                    },
+                    onTap: () => Navigator.push(
+                      context,
+                      CupertinoPageRoute(
+                        builder: (context) => MovieInfoPage(docs: movie[0]),
+                      ),
+                    ),
                   );
                 },
               );
